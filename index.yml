@@ -1,3 +1,183 @@
+v0.11.1:
+  sum: 20f4f2d6c14a73155b696de27ff153d5543ad520fd877bfcdd5bfd732e7e0838ab4fd8ea8929bb7a458bd7cb90fa712b489b733f191f60cb76d07d8755deba0e
+  date: "2026-12-19T07:41:00+00:00"
+  change:
+    x-cmd:
+      bugfix:
+        - cn: |
+            Windows 上的启动脚本（`___x_cmdexe.bat` 那几个）修了 Git Bash 的探测 —— 之前用 scoop 装的 git 完全认不出来。
+
+            以前就几条写死的路径挨个判断，漏掉了 Program Files (x86)、LOCALAPPDATA、scoop 全局目录和 portablegit，最后那个 `C:\scoop\...` 的兜底还是个不合法路径。现在这些路径都补上了，逐个检查：文件得在，而且旁边得真有 msys-2.0.dll / cygwin1.dll 这类运行时，才认它是个能用的 bash。
+
+            这是 [#529](https://github.com/x-cmd/x-cmd/issues/529) 报的问题 —— 机器上装了 scoop 版 git 的，`x` 会说找不到 git-for-windows，然后打算自己下一份。感谢 @sotorz 的反馈！
+
+            示例：
+            ```bash
+            # 在 Windows 上跑一下，确认 git bash 找对了
+            x --version
+            ```
+          en: |
+            Fixed the Git Bash detection in the Windows launch scripts (`___x_cmdexe.bat` and friends) — a Git installed via Scoop was simply invisible to them.
+
+            They used to test a few hardcoded paths in order, which missed Program Files (x86), LOCALAPPDATA, the global scoop directory and portablegit — and the last fallback, `C:\scoop\...`, wasn't a legal path anyway. Now those paths are covered, and each one has to pass: the file has to be there, and the runtime next to it (msys-2.0.dll / cygwin1.dll) has to be there too, before it counts as a usable bash.
+
+            This is what [#529](https://github.com/x-cmd/x-cmd/issues/529) reported: on a machine with a Scoop-installed git, `x` claimed git-for-windows was missing and went off to download its own. Thanks @sotorz for the report!
+
+            Example:
+            ```bash
+            # Run it on Windows and check the git bash detection
+            x --version
+            ```
+    claude:
+      update:
+        - cn: |
+            `x claude minimax` 的 endpoint 处理统一了 —— 以前 Coding Plan 的 key 写死走 `api.minimaxi.com/anthropic`，只有普通 key 才用你配的 endpoint。
+
+            现在两种 key 都用 `<endpoint>/anthropic`。endpoint 默认是 `api.minimaxi.com/v1`，所以实际地址是 `api.minimaxi.com/v1/anthropic`；配了自定义 endpoint 的话，Coding Plan 也能跟着走。
+
+            示例：
+            ```bash
+            # 配一个自定义 endpoint
+            x minimax --cfg endpoint=https://your-endpoint/v1
+            ```
+          en: |
+            `x claude minimax` now treats the endpoint the same for both keys — the Coding Plan key used to be hardwired to `api.minimaxi.com/anthropic`, and only the plain key used your configured endpoint.
+
+            Both go to `<endpoint>/anthropic` now. The endpoint defaults to `api.minimaxi.com/v1`, so the effective URL is `api.minimaxi.com/v1/anthropic` — and with a custom endpoint, the Coding Plan follows along.
+
+            Example:
+            ```bash
+            # Set a custom endpoint
+            x minimax --cfg endpoint=https://your-endpoint/v1
+            ```
+      bugfix:
+        - cn: |
+            修复 `x claude setting` 找错项目根目录的问题 —— 以前是往上找第一个 `.claude` 目录，`~/.claude` 也算数，于是用户级的配置目录被当成了项目。
+
+            现在改成往上找第一个带 `.git` 的目录（没有就找 `.x-cmd`），那才是真正的项目根。另外 `~/.claude/settings.local.json` 本来就不是 Claude Code 会读的位置（用户级是 `~/.claude/settings.json`，项目级是 `<项目>/.claude/settings.local.json`），以前会被误当成设置文件。
+
+            示例：
+            ```bash
+            # 看看当前项目的设置文件在哪
+            x claude setting path
+            ```
+          en: |
+            Fixed `x claude setting` picking the wrong project root — it used to walk up looking for the first `.claude` folder, and `~/.claude` counts, so the user-level config directory was treated as a project.
+
+            It now walks up to the first folder holding `.git` (or `.x-cmd`), which is the actual project root. Also, `~/.claude/settings.local.json` was never a scope Claude Code reads — the user level is `~/.claude/settings.json`, the project local scope is `<project>/.claude/settings.local.json` — but it was being picked up as if it were one.
+
+            Example:
+            ```bash
+            # See where the settings file lives for this project
+            x claude setting path
+            ```
+    repo:
+      update:
+        - cn: |
+            `x repo update` 现在是拉 + 推一起做了。
+
+            以前它只更新默认的那个 worktree，而且只拉不推。现在仓库里所有 worktree 都会快进到远端的最新状态，推送时也逐个把各自的分支发出去。
+
+            推送的规矩有两条：
+            - 有未提交改动的 worktree，推之前先问你一句。非交互环境（agent、管道）没法问，就跳过这个分支并把情况报出来 —— 不会闷头推掉你改了一半的东西
+            - 新分支只从带名字的 worktree（`@<wtname>`）推。默认 worktree 只是仓库的镜像，往远端推会多出一个没人用的分支，在没写权限的仓库上还会直接 403
+
+            另外一次传多个 id 时，一个失败不再把后面的全带倒，每个都会处理到。
+
+            示例：
+            ```bash
+            # 拉取并推送所有 worktree
+            x repo update x-cmd/x-cmd
+            ```
+          en: |
+            `x repo update` now does the pulling and the pushing together.
+
+            It used to update only the default worktree, and only pull. Now every worktree of the repo fast-forwards to the remote state, and the push publishes each of their branches.
+
+            Two rules govern the push:
+            - A worktree with uncommitted changes gets asked about first. With no terminal to ask (an agent, a pipe), that branch is skipped and reported — we're not silently publishing something you were halfway through
+            - New branches are pushed only from a named worktree (the `@<wtname>` kind). The default worktree just mirrors the repo; pushing it would create a stray branch, plus a 403 on every repo you can't write to
+
+            And with several ids in one command, a failure no longer takes the rest down with it — every one of them gets processed.
+
+            Example:
+            ```bash
+            # Pull and push every worktree
+            x repo update x-cmd/x-cmd
+            ```
+        - cn: |
+            `x repo init` 现在能自己把裸库准备好，不用先 clone 一遍。
+
+            以前它要求裸库已经在那儿，得先 `x repo <id>` 克隆一次才能用。现在裸库缺失就按需创建：远端连得上就 clone，连不上就在本地建一个空裸库 —— 远端还没这个仓库的时候，你要的正是这个：先在本地把项目做起来，等远端出现了再推。
+
+            顺带修了两个小地方：裸库的 HEAD 现在对齐到 `main`（有些远端默认分支是 `master`），默认 worktree 也会自己接上 upstream —— 裸库没有 `refs/remotes/*`，`git worktree add` 出来的 worktree 不会自动有上游。
+
+            示例：
+            ```bash
+            # 初始化一个仓库（远端还没有也可以）
+            x repo init my-owner/my-repo
+            ```
+          en: |
+            `x repo init` now prepares the bare itself — no prior clone needed.
+
+            It used to require the bare to already be there, so you had to clone with `x repo <id>` first. Now a missing bare is created on demand: cloned from the remote when that is reachable, and created locally when it is not. For a repo that doesn't exist on the remote yet, the local bare is exactly what you want — build the project locally first, push once the remote shows up.
+
+            Two smaller things got fixed along the way: the bare's HEAD now points at `main` (some remotes default to `master`), and the default worktree gets its upstream wired up by hand — a bare keeps no `refs/remotes/*`, so a worktree added with `git worktree add` has no upstream of its own.
+
+            Example:
+            ```bash
+            # Initialize a repo (works even when the remote doesn't exist yet)
+            x repo init my-owner/my-repo
+            ```
+        - cn: |
+            新增 `x repo rm` —— 把仓库从 x-repo 布局里删掉。
+
+            先逐个 `git worktree remove` 掉所有 worktree，再删裸库。裸库是提交的唯一副本，所以这个命令没有 undo，动手前想清楚。
+
+            示例：
+            ```bash
+            # 删除仓库（连带所有 worktree 和裸库）
+            x repo rm x-cmd/x-cmd
+            ```
+          en: |
+            Added `x repo rm` — drop a repo from the x-repo layout.
+
+            Every worktree goes first via `git worktree remove`, then the bare. The bare holds the only copy of the commits, so there's no undo here — think it through before running it.
+
+            Example:
+            ```bash
+            # Remove a repo (with all its worktrees and the bare)
+            x repo rm x-cmd/x-cmd
+            ```
+      bugfix:
+        - cn: |
+            修复裸库 fetch 不动任何 ref 的问题 —— 这个坑藏得挺深，表现还特别像「网络正常但没更新」。
+
+            `git clone --bare` 不写 fetch refspec，fetch 找不到写入的目标，refs 全落进 `FETCH_HEAD`，裸库里的 ref 一个都不动。所以 `x repo update` 跑完了，远端其实还是老的，本地也拿不到新东西。
+
+            现在裸库建好后会补上 `+refs/heads/*:refs/remotes/origin/*`，fetch 才有地方可写。顺带把职责也分清了：裸库存远端状态（`refs/remotes/origin/*`），worktree 存本地状态（`refs/heads/*`）—— worktree 和裸库共用一套 refs，但本地分支归 worktree 管，fetch 不能往那儿写。
+
+            示例：
+            ```bash
+            # 手动刷一次裸库，确认远端状态跟上来了
+            x repo barefetch x-cmd/x-cmd
+            ```
+          en: |
+            Fixed the bare repo never moving any ref on fetch — a subtle one, because it looks exactly like "the network is fine but nothing updated".
+
+            `git clone --bare` writes no fetch refspec, so a fetch has no destination: everything lands in `FETCH_HEAD` and not a single ref in the bare moves. `x repo update` would finish happily while the remote stayed as old as it was, and nothing new came down.
+
+            The bare now gets `+refs/heads/*:refs/remotes/origin/*` when it's set up, so a fetch has somewhere to write. That also draws a cleaner line: the bare holds the remote state (`refs/remotes/origin/*`), the worktrees hold the local state (`refs/heads/*`) — a worktree and the bare share one set of refs, but the local branches belong to the worktrees and a fetch can't write there.
+
+            Example:
+            ```bash
+            # Refresh the bare by hand and check the remote state caught up
+            x repo barefetch x-cmd/x-cmd
+            ```
+  blog: null
+  name: v0.11.1
+  alpha: true
+  beta: true
 v0.11.0:
   sum: b07756490a2115377247b13952186be9d615f838003f85695c2c2cc7dc786a21fa77a82c4375deadc2922c25cc4b4d602923fc35b0b2721b57e828d09ffd450a
   date: "2026-11-23T09:35:17+00:00"
@@ -116,8 +296,7 @@ v0.11.0:
             ```
   blog: null
   name: v0.11.0
-  alpha: true
-  beta: true
+  latest: true
 v0.10.15:
   sum: 0b8dbc66eadb9bab3869b66cf39a83bca8dc8d73f2b12decf8f04ff4bc2dd0c35be9a1d246cbc2f2d6e5b75d42ed0af3e84ce83529fa3e200493aff0dc424309
   date: "2026-10-30T13:02:38+00:00"
@@ -156,7 +335,6 @@ v0.10.15:
             Data for long-tail commands is still being expanded — file an issue if you notice anything missing.
   blog: null
   name: v0.10.15
-  latest: true
 v0.10.14:
   sum: 00134a2ec5c854e6d987aa96c00923e47b21d48394f591607c1ea98f3dccfee157a747f5f078bac603ded9b23e3c0b0a5717fd1b271f81853f86f18e9ecee96b
   date: "2026-10-24T07:45:47+00:00"
