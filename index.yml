@@ -1,3 +1,59 @@
+v0.11.2:
+  sum: bc557122e05d9117dcf391ffe7275d7995baa0689d8b3cab8f2ae519ae47aac214d7f2bd51b465004a2762b6165be37ca05aadd8732dc7b3df3dab82ecc6184a
+  date: "2026-12-26T08:00:49+00:00"
+  change:
+    minimax:
+      update:
+        - cn: |
+            minimax 的模型列表更新了 —— 默认模型换成 `MiniMax-M3.1-Flash`，候选项多了 `MiniMax-M4`、`MiniMax-M4-Highspeed` 和 `MiniMax-Internal-Model`。
+
+            `x claude minimax` 这边也跟着调：M3 系列走 `MiniMax-M3.1-Flash`，M4 走 `MiniMax-M4`，effort level 从 auto 改成 medium。
+
+            示例：
+            ```bash
+            # 看看 minimax 有哪些模型
+            x minimax --cfg
+            ```
+          en: |
+            The minimax model list got a refresh — the default is now `MiniMax-M3.1-Flash`, and the candidates now include `MiniMax-M4`, `MiniMax-M4-Highspeed` and `MiniMax-Internal-Model`.
+
+            `x claude minimax` follows along: an M3 model maps to `MiniMax-M3.1-Flash`, M4 to `MiniMax-M4`, and the effort level moved from auto to medium.
+
+            Example:
+            ```bash
+            # See the minimax models
+            x minimax --cfg
+            ```
+    pwsh:
+      bugfix:
+        - cn: |
+            pwsh 模块继续修 [#529](https://github.com/x-cmd/x-cmd/issues/529) —— scoop 装在别的盘上，这回也能找到了。感谢 @sotorz 的反馈！
+
+            上一版我们把 `.bat` 启动脚本的候选路径补了一圈，但 pwsh 这边还在用写死的位置找 bash：scoop 装在 `$HOME\scoop` 和 `C:\scoop` 之外（比如 `S:\scoop`）就漏掉了。现在会直接问 scoop 自己 `$env:SCOOP` / `$env:SCOOP_GLOBAL` 在哪，再加上 `$env:GIT_INSTALL_ROOT`，portablegit 也一起认。
+
+            还调了一处判断顺序：以前跑完 `x-cmd.bat` 就去看 `~/.x-cmd.root/data/git-for-windows/bin/bash.exe` 在不在。上一版之后 bat 会复用已有的 shell、不再自己装 git-for-windows，那个文件可能压根不存在 —— 于是明明 bat 报了个能用的 shell，探测还是说没找到。现在跑完 bat 会再探一次。
+
+            示例：
+            ```bash
+            # 看看 pwsh 那边找到的是哪个 bash
+            x pwsh path gitbash
+            ```
+          en: |
+            The pwsh module keeps working on [#529](https://github.com/x-cmd/x-cmd/issues/529) — a Scoop install on another drive is now found. Thanks @sotorz for the report!
+
+            Last release we widened the candidate paths in the `.bat` launcher, but the pwsh side was still looking in hardcoded places: a Scoop install outside `$HOME\scoop` and `C:\scoop` (say `S:\scoop`) was missed. Now it asks Scoop itself where it is via `$env:SCOOP` / `$env:SCOOP_GLOBAL`, adds `$env:GIT_INSTALL_ROOT`, and portablegit is recognized too.
+
+            One ordering fix as well: it used to check whether `~/.x-cmd.root/data/git-for-windows/bin/bash.exe` existed right after running `x-cmd.bat`. Since last release the bat reuses an existing shell instead of installing its own git-for-windows, so that file may not exist at all — the bat could report a usable shell and the probe would still say "not found". Now it probes again after the bat runs.
+
+            Example:
+            ```bash
+            # See which bash the pwsh side picks up
+            x pwsh path gitbash
+            ```
+  blog: null
+  name: v0.11.2
+  alpha: true
+  beta: true
 v0.11.1:
   sum: 20f4f2d6c14a73155b696de27ff153d5543ad520fd877bfcdd5bfd732e7e0838ab4fd8ea8929bb7a458bd7cb90fa712b489b733f191f60cb76d07d8755deba0e
   date: "2026-12-19T07:41:00+00:00"
@@ -14,7 +70,7 @@ v0.11.1:
             示例：
             ```bash
             # 在 Windows 上跑一下，确认 git bash 找对了
-            x --version
+            x version
             ```
           en: |
             Fixed the Git Bash detection in the Windows launch scripts (`___x_cmdexe.bat` and friends) — a Git installed via Scoop was simply invisible to them.
@@ -26,7 +82,7 @@ v0.11.1:
             Example:
             ```bash
             # Run it on Windows and check the git bash detection
-            x --version
+            x version
             ```
     claude:
       update:
@@ -176,8 +232,6 @@ v0.11.1:
             ```
   blog: null
   name: v0.11.1
-  alpha: true
-  beta: true
 v0.11.0:
   sum: b07756490a2115377247b13952186be9d615f838003f85695c2c2cc7dc786a21fa77a82c4375deadc2922c25cc4b4d602923fc35b0b2721b57e828d09ffd450a
   date: "2026-11-23T09:35:17+00:00"
